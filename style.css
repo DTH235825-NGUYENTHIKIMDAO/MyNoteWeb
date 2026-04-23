@@ -1,0 +1,362 @@
+/* --- 1. TỔNG THỂ --- */
+body {
+    margin: 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background-color: #ffffff;
+    color: #333;
+}
+
+/* --- 2. HEADER: SÁT LỀ NGOÀI --- */
+.top-nav {
+    background-color: #00C0FF; 
+    color: white;
+    padding: 8px 0;
+}
+
+.nav-container {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    box-sizing: border-box;
+}
+
+.logo-area {
+    display: flex;
+    align-items: center;
+}
+
+.logo-img {
+    height: 40px;      
+    width: auto;       
+    display: block;    
+    margin-right: 10px;
+    object-fit: contain;
+}
+
+.logo-text {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.auth-area a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+/* --- 3. KHU VỰC SOẠN THẢO --- */
+.editor-wrapper {
+    max-width: 1100px;
+    margin: 20px auto;
+    padding: 0 15px;
+}
+
+.title-input {
+    width: 100%;
+    padding: 10px 15px;
+    font-size: 18px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+    margin-bottom: 15px;
+}
+
+/* --- 4. THANH CÔNG CỤ (MINI TOOLBAR) --- */
+/* Nơi chứa 4 nút nằm bằng nhau */
+.mini-toolbar {
+    margin-bottom: 15px;
+    display: flex;
+    gap: 15px; /* Khoảng cách giữa 4 nút */
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Kiểu dáng chung cho cả 4 nút: Trong suốt, chữ xanh */
+.btn-action {
+    background-color: transparent; 
+    color: #00C0FF !important;  
+    border: 1px solid transparent; 
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.2s ease;
+}
+
+/* Hiệu ứng khi rê chuột vào cả 4 nút */
+.btn-action:hover {
+    background-color: #00C0FF; 
+    color: white !important;
+}
+
+/* Icon chung cho 4 nút */
+.icon-btn {
+    width: 18px !important;  
+    height: 18px !important;
+    object-fit: contain;
+    display: block;
+}
+
+/* Làm sáng icon khi hover nền xanh */
+.btn-action:hover .icon-btn {
+    filter: brightness(2) contrast(1);
+}
+
+/* --- 5. VÙNG NHẬP LIỆU CHÍNH --- */
+.main-textarea {
+    width: 100%;
+    height: 450px;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-size: 16px;
+    outline: none;
+    resize: vertical;
+}
+
+/* --- 6. CÁC NÚT HÀNH ĐỘNG DƯỚI CÙNG (FOOTER ACTIONS) --- */
+.footer-actions {
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Nút Save giữ khối màu để nổi bật */
+.save-button {
+    background-color: #00C0FF; 
+    color: white;
+    border: 1px solid #00C0FF;
+    padding: 8px 25px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.save-button:hover {
+    background-color: #0099cc;
+}
+
+.lock-info {
+    font-size: 13px;
+    color: #555;
+}
+
+/* --- 7. DANH SÁCH GHI CHÚ ĐÃ LƯU --- */
+
+/* Cụm thông tin bên phải: Ép các thành phần con nằm dọc */
+.note-right-info {
+    text-align: right;
+    display: flex;             /* Thêm flex */
+    flex-direction: column;    /* Ép nằm dọc (trên dưới) */
+    align-items: flex-end;     /* Căn lề phải */
+    gap: 2px;                  /* Khoảng cách nhỏ giữa thời gian và chữ Private */
+}
+
+.note-time-display {
+    color: #2c3e50;
+    font-weight: bold;
+    font-size: 0.95em;
+    margin-bottom: 0;          /* Reset margin để gap xử lý */
+    display: block;
+}
+
+.note-status {
+    color: #888;
+    font-size: 0.85em;
+    margin-left: 0;            /* Bỏ margin trái vì giờ đã nằm dưới */
+    display: block;            /* Đảm bảo chiếm 1 hàng riêng */
+}
+
+/* Các nút bấm (Sửa/Xóa) nằm ở cụm dưới cùng */
+.note-actions {
+    margin-top: 10px;
+    display: block;            /* Đảm bảo các nút luôn nằm ở hàng dưới cùng */
+    text-align: right;
+}
+/* --- 8. GIAO DIỆN MODAL --- */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 10% auto;
+    padding: 25px;
+    width: 350px;
+    border-radius: 8px;
+    position: relative;
+}
+
+.close-btn {
+    position: absolute;
+    right: 15px; top: 10px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.auth-tabs {
+    display: flex;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.tab-btn.active {
+    color: #00C0FF; 
+    border-bottom: 2px solid #00C0FF;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-form input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.submit-btn {
+    background-color: #00C0FF; /* Hình 1: Đã đổi thành 00C0FF */
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.hidden { display: none; }
+
+/* Dọn dẹp lỗi */
+.arrow-icon, .caret, .arrow-down { display: none !important; }
+
+.toast {
+	 position: fixed;
+    top: 80px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    background: #00bf63;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 8px;
+    opacity: 0;
+    transition: 0.3s;
+    z-index: 9999;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.toast.show {
+    opacity: 1;
+}
+
+.toast.success { background: #00bf63; } 
+.toast.error { background: #dc3545; }
+
+/* Khung chứa từng ghi chú */
+.note-item {
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    position: relative; /* Để định vị các nút bên trong */
+    transition: 0.3s;
+}
+
+.note-item:hover {
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+/* Phần tiêu đề và thông tin bên phải */
+.note-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.note-title-area h4 {
+    margin: 0;
+    color: #000000; 
+    font-size: 1.2em;
+}
+
+/* Cụm thời gian và nút bấm nằm bên phải */
+.note-right-info {
+    text-align: right;
+}
+
+.note-time-display {
+    color: #2c3e50;
+    font-weight: bold;
+    font-size: 0.95em;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.note-status {
+    color: #888;
+    font-size: 0.85em;
+    margin-left: 10px;
+}
+
+.note-actions {
+    margin-top: 10px;
+}
+
+/* Nút Xóa */
+.btn-edit-note {
+    background-color: #00C0FF; 
+    color: white;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    margin-right: 5px;
+}
+
+.btn-del-note {
+    background-color: #d9534f; /* Màu đỏ */
+    color: white;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+
+/* Nội dung ẩn */
+.note-content-hidden {
+    display: none;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f0f0f0;
+    color: #333;
+    white-space: pre-wrap;
+}

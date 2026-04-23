@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyNoteCloud</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="top-nav">
+        <div class="nav-container">
+            <div class="logo-area">
+                <img src="images/ghichu.png" alt="logo" class="logo-img">
+                <span class="logo-text">MyNoteCloud</span>
+            </div>
+            <div class="auth-area">
+                <a href="#" id="auth-link">Đăng ký / Đăng nhập</a>
+            </div> 
+        </div>
+    </header>
+    
+    <main class="editor-wrapper">
+        <input type="text" id="note-title" placeholder="Tiêu đề ghi chú" class="title-input">
+        
+        <div class="mini-toolbar">
+            <button class="btn-action" id="btn-new-note">
+                <img src="images/themtrang.png" class="icon-btn"> <span>Ghi chú mới</span>
+            </button>
+    
+            <button class="btn-action" id="btn-import">
+                <img src="images/import.png" class="icon-btn">
+                <span>Nhập tài liệu</span>
+            </button>
+
+            <button id="delete-btn" class="btn-action">
+                <img src="images/xoa.png" class="icon-btn"> 
+                <span>Xóa</span>
+            </button>
+        
+            <input type="file" id="file-input" style="display: none;" accept=".docx, .txt, .doc">
+        </div>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+
+        <textarea id="note-content" placeholder="Nội dung ghi chú" class="main-textarea"></textarea>
+
+        <div class="footer-actions">
+            <button id="save-btn" class="save-button">Lưu</button>
+            <span class="lock-info" id="lock-info">Chế độ khách (đăng nhập để lưu ghi chú vào tài khoản)</span>
+        </div>
+
+        <div id="notes-list" class="notes-container">
+            <h3 class="list-title">Ghi chú của tôi</h3>
+            <div id="display-area">
+                <p style="color: #888; font-style: italic;">Chưa có ghi chú nào được hiển thị...</p>
+            </div>
+        </div>
+    </main>
+
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal">&times;</span>
+            
+            <div class="auth-tabs">
+                <button type="button" class="tab-btn active" id="tab-login">Đăng nhập</button>
+                <button type="button" class="tab-btn" id="tab-register">Đăng ký</button>
+            </div>
+
+            <form id="login-form" class="auth-form">
+                <input type="email" placeholder="Email" required>
+                <input type="password" placeholder="Mật khẩu" required>
+                <button type="submit" class="submit-btn">Đăng nhập</button>
+            </form>
+
+            <form id="register-form" class="auth-form hidden">
+                <input type="text" placeholder="Họ và tên" required>
+                <input type="email" placeholder="Email" required>
+                <input type="password" placeholder="Mật khẩu" required>
+                <button type="submit" class="submit-btn">Đăng ký tài khoản</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="migrate-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="close-migrate-modal">&times;</span>
+            <h3 style="margin-top: 0; margin-bottom: 10px;">Chuyển ghi chú lên tài khoản?</h3>
+            <p id="migrate-text" style="color: #555; line-height: 1.6; margin-bottom: 20px;"></p>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                <button type="button" id="migrate-cancel" class="submit-btn" style="background: #e5e7eb; color: #111827;">Để sau</button>
+                <button type="button" id="migrate-confirm" class="submit-btn">Chuyển lên tài khoản</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            onAuthStateChanged,
+            signOut,
+            updateProfile
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getDatabase,
+            ref,
+            push,
+            onValue,
+            remove,
+            update
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        // ================== FIREBASE CONFIG ==================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDclSeCUPWItnteBCCO1z_PdYNVgpJXzFM",
+            authDomain: "mynotecloud-c5e32.firebaseapp.com",
+            databaseURL: "https://mynotecloud-c5e32-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "mynotecloud-c5e32",
+            storageBucket: "mynotecloud-c5e32.firebasestorage.app",
+            messagingSenderId: "589323965573",
+            appId: "1:589323965573:web:a2c00b1576cc28d4da45ec"
+        };
+
+        // ================== INIT ==================
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        // ================== DOM ==================
+        const saveBtn = document.getElementById('save-btn');
+        const titleInput = document.getElementById('note-title');
+        const contentInput = document.getElementById('note-content');
+        const displayArea = document.getElementById('display-area');
+        const deleteBtn = document.getElementById('delete-btn');
+        const btnNewNote = document.getElementById('btn-new-note');
+        const btnImport = document.getElementById('btn-import');
+        const fileInput = document.getElementById('file-input');
+        const lockInfo = document.getElementById('lock-info');
+
+        // ================== AUTH DOM ==================
+        const authModal = document.getElementById('auth-modal');
+        const migrateModal = document.getElementById('migrate-modal');
+        const closeModal = document.getElementById('close-modal');
+        const closeMigrateModal = document.getElementById('close-migrate-modal');
+        const tabLogin = document.getElementById('tab-login');
+        const tabRegister = document.getElementById('tab-register');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+
+        // ================== STATE ==================
+        let editNodeId = null;
+        let unsubscribeNotes = null;
+
+        // ================== HELPERS ==================
+        function showToast(message, type = "success") {
+            const toast = document.getElementById("toast");
+            if (!toast) return;
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.className = "toast";
+            }, 3000);
+        }
+
+        function clearEditor() {
+            titleInput.value = "";
+            contentInput.value = "";
+            editNodeId = null;
+        }
+
+        function escapeHtml(text = "") {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function nl2br(text = "") {
+            return escapeHtml(text).replace(/\n/g, "<br>");
+        }
+
+        function getCurrentUserNotesRef() {
+            const user = auth.currentUser;
+            if (!user) return null;
+            return ref(db, `notes/${user.uid}`);
+        }
+
+        function attachAuthLinkEvent() {
+            const authLink = document.getElementById('auth-link');
+            if (authLink) {
+                authLink.onclick = (e) => {
+                    e.preventDefault();
+                    authModal.style.display = 'block';
+                };
+            }
+        }
+
+        function updateAuthUI(user) {
+            const authArea = document.querySelector('.auth-area');
+
+            if (user) {
+                const displayName = user.displayName || user.email;
+				authArea.innerHTML = `
+					<span>🧑 ${escapeHtml(displayName)}</span>
+					<span style="margin: 0 8px;">|</span>
+					<a href="#" id="logout-btn">Đăng xuất</a>
+				`;
+
+                const logoutBtn = document.getElementById('logout-btn');
+                logoutBtn.onclick = async (e) => {
+                    e.preventDefault();
+                    try {
+                        await signOut(auth);
+                        showToast("Đăng xuất thành công!", "success");
+                    } catch (error) {
+                        showToast("Lỗi đăng xuất: " + error.message, "error");
+                    }
+                };
+
+                lockInfo.textContent = "Ghi chú được lưu trên tài khoản";
+            } else {
+                authArea.innerHTML = `<a href="#" id="auth-link">Đăng ký / Đăng nhập</a>`;
+                attachAuthLinkEvent();
+                lockInfo.textContent = "Chế độ khách (đăng nhập để lưu ghi chú vào tài khoản)";
+            }
+        }
+
+        // ================== GUEST NOTES ==================
+        function getGuestNotes() {
+            return JSON.parse(localStorage.getItem("guestNotes")) || [];
+        }
+
+        function setGuestNotes(notes) {
+            localStorage.setItem("guestNotes", JSON.stringify(notes));
+        }
+
+        function showMigrateModal(count) {
+            return new Promise((resolve) => {
+                const text = document.getElementById('migrate-text');
+                const btnConfirm = document.getElementById('migrate-confirm');
+                const btnCancel = document.getElementById('migrate-cancel');
+
+                text.textContent = `Bạn đang có ${count} ghi chú ở chế độ khách. Bạn có muốn chuyển toàn bộ lên tài khoản không?`;
+                migrateModal.style.display = 'block';
+
+                const cleanup = () => {
+                    btnConfirm.onclick = null;
+                    btnCancel.onclick = null;
+                    closeMigrateModal.onclick = null;
+                    migrateModal.onclick = null;
+                };
+
+                btnConfirm.onclick = () => {
+                    cleanup();
+                    migrateModal.style.display = 'none';
+                    resolve(true);
+                };
+
+                btnCancel.onclick = () => {
+                    cleanup();
+                    migrateModal.style.display = 'none';
+                    resolve(false);
+                };
+
+                closeMigrateModal.onclick = () => {
+                    cleanup();
+                    migrateModal.style.display = 'none';
+                    resolve(false);
+                };
+
+                migrateModal.onclick = (e) => {
+                    if (e.target === migrateModal) {
+                        cleanup();
+                        migrateModal.style.display = 'none';
+                        resolve(false);
+                    }
+                };
+            });
+        }
+
+        async function migrateGuestNotesToUser(user) {
+            if (!user) return false;
+
+            const guestNotes = getGuestNotes();
+            if (!guestNotes.length) return false;
+
+            const confirmMigrate = await showMigrateModal(guestNotes.length);
+
+            if (!confirmMigrate) {
+                showToast("Bạn giữ lại ghi chú thành công.", "success");
+                return false;
+            }
+
+            const notesRef = ref(db, `notes/${user.uid}`);
+
+            try {
+                const migratePromises = guestNotes.map((note) => {
+                    const noteData = {
+                        title: note.title || "",
+                        content: note.content || "",
+                        timestamp: note.timestamp || (new Date().toLocaleTimeString() + " " + new Date().toLocaleDateString()),
+                        userId: user.uid,
+                        userEmail: user.email || "",
+                        migratedFromGuest: true
+                    };
+
+                    return push(notesRef, noteData);
+                });
+
+                await Promise.all(migratePromises);
+                setGuestNotes([]);
+                editNodeId = null;
+                showToast(`Đã chuyển ${guestNotes.length} ghi chú lên tài khoản!`, "success");
+                return true;
+            } catch (error) {
+                showToast("Lỗi chuyển ghi chú ở chế độ khách lên tài khoản: " + error.message, "error");
+                return false;
+            }
+        }
+
+			function listenGuestNotes() {
+				displayArea.innerHTML = "";
+
+				const guestNotes = getGuestNotes();
+
+				if (guestNotes.length === 0) {
+					displayArea.innerHTML = `
+						<p style="color: #888; font-style: italic;">Chưa có ghi chú nào được hiển thị...</p>
+					`;
+					return;
+				}
+
+				guestNotes.forEach((item) => {
+					const displayTitle = item.title?.trim() || "Tiêu đề trống";
+					const timestamp = item.timestamp || "Không rõ thời gian";
+
+					const div = document.createElement('div');
+					div.className = "note-item";
+
+					div.innerHTML = `
+						<div class="note-header">
+							<div class="note-title-area">
+								<h4>${escapeHtml(displayTitle)}</h4>
+							</div>
+							<div class="note-right-info">
+								<div>
+									<span class="note-time-display">${escapeHtml(timestamp)}</span>
+									<span class="note-status">Chế độ khách</span>
+								</div>
+								<div class="note-actions">
+									<button class="btn-del-note">Xóa</button>
+								</div>
+							</div>
+						</div>
+					`;
+
+					// click title → load lên editor
+					div.querySelector('.note-title-area').onclick = () => {
+						titleInput.value = item.title || "";
+						contentInput.value = item.content || "";
+						editNodeId = item.id;
+						window.scrollTo(0, 0);
+						titleInput.focus();
+					};
+
+					// delete
+					div.querySelector('.btn-del-note').onclick = (e) => {
+						e.stopPropagation();
+						if (confirm("Xóa ghi chú này?")) {
+							const updated = getGuestNotes().filter(n => n.id !== item.id);
+							setGuestNotes(updated);
+							listenGuestNotes();
+						}
+					};
+
+					displayArea.appendChild(div);
+				});
+			}
+
+        function saveGuestNote(title, content) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString() + " " + now.toLocaleDateString();
+
+            const noteData = {
+                title: title || "",
+                content: content,
+                timestamp: timeStr
+            };
+
+            let guestNotes = getGuestNotes();
+
+            if (editNodeId) {
+                guestNotes = guestNotes.map(note =>
+                    note.id === editNodeId ? { ...note, ...noteData } : note
+                );
+                showToast("Cập nhật ghi chú ở chế độ khách thành công!", "success");
+                editNodeId = null;
+            } else {
+                guestNotes.unshift({
+                    id: Date.now().toString(),
+                    ...noteData
+                });
+                showToast("Đã lưu ghi chú ở chế độ khách!", "success");
+            }
+
+            setGuestNotes(guestNotes);
+            clearEditor();
+            listenGuestNotes();
+        }
+
+        // ================== USER NOTES ==================
+		function listenNotesForCurrentUser() {
+			if (unsubscribeNotes) unsubscribeNotes();
+
+			const user = auth.currentUser;
+			if (!user) {
+				listenGuestNotes();
+				return;
+			}
+
+			const notesRef = getCurrentUserNotesRef();
+
+			unsubscribeNotes = onValue(notesRef, (snapshot) => {
+				displayArea.innerHTML = "";
+
+				if (!snapshot.exists()) {
+					displayArea.innerHTML = `<p style="color:#888;">Chưa có ghi chú nào được hiển thị...</p>`;
+					return;
+				}
+
+				const notes = [];
+				snapshot.forEach(child => {
+					notes.push({ id: child.key, ...child.val() });
+				});
+
+				notes.reverse();
+
+				notes.forEach((item) => {
+					const displayTitle = item.title?.trim() || "Tiêu đề trống";
+					const timestamp = item.timestamp || "Không rõ";
+
+					const div = document.createElement('div');
+					div.className = "note-item";
+
+					div.innerHTML = `
+						<div class="note-header">
+							<div class="note-title-area">
+								<h4>${escapeHtml(displayTitle)}</h4>
+							</div>
+							<div class="note-right-info">
+								<div>
+									<span>${escapeHtml(timestamp)}</span>
+									<span class="note-status">Tài khoản</span>
+								</div>
+								<button class="btn-del-note">Xóa</button>
+							</div>
+						</div>
+					`;
+
+					// click title
+					div.querySelector('.note-title-area').onclick = () => {
+						titleInput.value = item.title || "";
+						contentInput.value = item.content || "";
+						editNodeId = item.id;
+						window.scrollTo(0, 0);
+						titleInput.focus();
+					};
+
+					// delete
+					div.querySelector('.btn-del-note').onclick = (e) => {
+						e.stopPropagation();
+						if (confirm("Xóa ghi chú này?")) {
+							remove(ref(db, `notes/${user.uid}/${item.id}`));
+						}
+					};
+
+					displayArea.appendChild(div);
+				});
+
+			});
+		}
+						
+
+        function saveUserNote(title, content) {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString() + " " + now.toLocaleDateString();
+
+            const noteData = {
+                title: title || "",
+                content: content,
+                timestamp: timeStr,
+                userId: user.uid,
+                userEmail: user.email || ""
+            };
+
+            const notesRef = ref(db, `notes/${user.uid}`);
+
+            if (editNodeId) {
+                update(ref(db, `notes/${user.uid}/${editNodeId}`), noteData)
+                    .then(() => {
+                        showToast("Cập nhật thành công!", "success");
+                        editNodeId = null;
+                        clearEditor();
+                    })
+                    .catch((error) => {
+                        showToast("Lỗi cập nhật: " + error.message, "error");
+                    });
+            } else {
+                push(notesRef, noteData)
+                    .then(() => {
+                        showToast("Đã lưu ghi chú lên tài khoản!", "success");
+                        clearEditor();
+                    })
+                    .catch((error) => {
+                        showToast("Lỗi lưu ghi chú: " + error.message, "error");
+                    });
+            }
+        }
+
+        // ================== SAVE NOTE ==================
+        function saveNote(title, content) {
+            const user = auth.currentUser;
+
+            if (user) {
+                saveUserNote(title, content);
+            } else {
+                saveGuestNote(title, content);
+            }
+        }
+
+        // ================== BASIC ACTIONS ==================
+        deleteBtn.addEventListener('click', () => {
+            if (confirm("Xóa nội dung đang nhập?")) {
+                clearEditor();
+            }
+        });
+
+        btnNewNote.addEventListener('click', () => {
+            if (confirm("Tạo note mới? Nội dung chưa lưu sẽ mất")) {
+                clearEditor();
+                titleInput.focus();
+            }
+        });
+
+        btnImport.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            titleInput.value = file.name;
+            const reader = new FileReader();
+
+            if (file.name.toLowerCase().endsWith('.docx')) {
+                reader.onload = (event) => {
+                    const arrayBuffer = event.target.result;
+                    mammoth.extractRawText({ arrayBuffer })
+                        .then((result) => {
+                            contentInput.value = result.value;
+                        })
+                        .catch((err) => {
+                            console.error(err);
+                            alert("Lỗi khi đọc file Word!");
+                        });
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.onload = (event) => {
+                    contentInput.value = event.target.result;
+                };
+                reader.readAsText(file, "UTF-8");
+            }
+
+            fileInput.value = "";
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+
+            if (!content) {
+                alert("Nhập nội dung!");
+                return;
+            }
+
+            saveNote(title, content);
+        });
+
+        // ================== MODAL ==================
+        closeModal.onclick = () => {
+            authModal.style.display = 'none';
+        };
+
+        window.onclick = (e) => {
+            if (e.target === authModal) {
+                authModal.style.display = 'none';
+            }
+        };
+
+        tabLogin.onclick = () => {
+            tabLogin.classList.add('active');
+            tabRegister.classList.remove('active');
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+        };
+
+        tabRegister.onclick = () => {
+            tabRegister.classList.add('active');
+            tabLogin.classList.remove('active');
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+        };
+		
+        // ================== REGISTER ==================
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const inputs = registerForm.querySelectorAll('input');
+            const name = inputs[0].value.trim();
+            const email = inputs[1].value.trim();
+            const password = inputs[2].value;
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
+                if (name) {
+                    await updateProfile(userCredential.user, {
+                        displayName: name
+                    });
+                }
+
+                await migrateGuestNotesToUser(userCredential.user);
+
+                showToast("Đăng ký thành công!", "success");
+                registerForm.reset();
+                authModal.style.display = 'none';
+            } catch (error) {
+                showToast(error.message, "error");
+            }
+        });
+
+        // ================== LOGIN ==================
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const inputs = loginForm.querySelectorAll('input');
+            const email = inputs[0].value.trim();
+            const password = inputs[1].value;
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                await migrateGuestNotesToUser(userCredential.user);
+                showToast("Đăng nhập thành công!", "success");
+                loginForm.reset();
+                authModal.style.display = 'none';
+            } catch (error) {
+                showToast(error.message, "error");
+            }
+        });
+
+        // ================== AUTH STATE ==================
+        onAuthStateChanged(auth, (user) => {
+            updateAuthUI(user);
+
+            if (user) {
+                listenNotesForCurrentUser();
+            } else {
+                if (unsubscribeNotes) {
+                    unsubscribeNotes();
+                    unsubscribeNotes = null;
+                }
+                listenGuestNotes();
+            }
+        });
+
+        // ================== START ==================
+        attachAuthLinkEvent();
+        listenGuestNotes();
+    </script>
+</body>
+</html>
